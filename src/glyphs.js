@@ -92,7 +92,7 @@ const SHAPES = {
         || (u <= 0.66 && v <= 0.72 && v > 0.08 + (0.66 - u) * 0.9);
       return ((u - 0.5) / 0.49) ** 2 + ((v - 0.5) / 0.46) ** 2 < 1;
     });
-    const [three] = fromFont(['3'], w, h, { ...getStyle('poster').font, weight: 400, size: 1.5 });
+    const [three] = fromFont(['3'], w, h, { ...getStyle('poster').font, fit: false, weight: 400, size: 1.5 });
     return [rule, three, four, zero];
   },
 };

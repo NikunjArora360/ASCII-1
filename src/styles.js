@@ -10,7 +10,6 @@
 const SANS = '"Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif';
 const MONO = 'ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace';
 const mono = { family: MONO, weight: 700, size: 1.667 };
-const sans = { family: SANS, weight: 700, size: 1.02 };
 // fit: enlarge and centre the characters so that they fill the cell.
 const fitted = { family: `${SANS}, "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans"`, weight: 700, fit: true };
 const wide = { family: `${SANS}, "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans"`, weight: 700, size: 1.05 };
@@ -35,7 +34,7 @@ const range = (n, from) => Array.from({ length: n }, (_, i) => String.fromCharCo
 const SQUARE_EMOJI = '⬛⬜🟥🟧🟨🟩🟦🟪🟫';
 
 export const STYLES = [
-  ascii('poster', 'Poster', 'ramp', { ratio: 1, font: sans, set: ' .:+?S%#@' }),
+  ascii('poster', 'Poster', 'ramp', { ratio: 1, font: fitted, set: ' .:+?S%#@' }),
   ascii('heavy', 'Heavy', 'ramp', { ratio: 1.4, set: '_340' }),
   ascii('classic', 'Classic', 'ramp', { set: ' .:-=+*#%@' }),
   ascii('detailed', 'Detailed', 'shade', { mix: 0, set: '.\'`^",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$' }),

@@ -18,32 +18,29 @@ then grow into other visual formats such as pixel art and halftone.
 
 | | Picture | Video |
 |---|---|---|
-| Styles | All 12 | All 12 |
+| Styles | All | All |
 | Controls | Detail, contrast, colour | Same, plus flicker reduction |
 | Export | PNG, copy as text | MP4 with sound |
 
-## The 12 styles
+## Styles
 
-There is no official number of ASCII types; this is our grouping. Some use Unicode rather than strict ASCII.
+Grown from the first 12 to 46, in groups, after the owner's reference images. Only the ASCII group is true ASCII.
 
-1. **Classic**: `@%#*+=-:.`
-2. **Detailed**: about 70 characters
-3. **Blocks**: `░▒▓█`
-4. **Dots**: `·•●`
-5. **Outline**: `/ \ | -`
-6. **Shape match**: picks the character that best fits each spot; the star style
-7. **Braille**: `⠿⡇`
-8. **Half blocks**: `▀▄`, close to pixels
-9. **Binary**: `0 1`
-10. **Matrix**: Japanese characters
-11. **Your own word**
-12. **Emoji**
+- **ASCII (20):** Poster, Heavy, Classic, Detailed, Shape match, Outline, Minimal, Stars, Dashes, Slashes, Numbers, Binary, Hex, Letters, Typewriter, Code, Brackets, Money, DNA, Your own word
+- **Symbols (7):** Matrix, Kanji, Greek, Cyrillic, Cards, Chess, Blocks
+- **Print (11):** Dither, Fine dither, Patterns, Dots, Halftone, Squares, Diamonds, Crosses, Rings, Lines, Waves
+- **Emoji (8):** All emoji, Pixels, Hearts, Fruit, Animals, Nature, Space, Faces
+- **Custom (Pro and Studio):** the user types any text or emoji. Free users can try it but not save it **(proposed)**.
 
-Colour is separate from style: one colour or original colours, on a dark or light background.
+Braille was removed because it is not ASCII and read as plain dots.
+
+**Templates (30):** finished looks that combine a style, colours and settings, in five groups: Poster, Screen, Print, Letters, Playful. Free for everyone **(proposed)**.
+
+Colour is separate from style: one ink colour or the original colours, on any background, with ready-made themes.
 
 ## What should stand out
 
-- **Live previews:** the user's own picture shown in all 12 styles at once.
+- **Live previews:** the user's own picture shown in many styles at once.
 - **Sharp results:** Shape match keeps edges clear.
 - **Steady video:** less flicker between frames.
 
@@ -57,7 +54,7 @@ No watermarks on any plan. Launch lineup is $0, $19 and $39; $99 comes later.
 | Video length | 15 seconds | 5 minutes | 30 minutes |
 | Video exports | 3 per month | Unlimited | Unlimited |
 | Quality | 720p | 1080p | Up to 4K |
-| Styles | All 12 | All 12 | All 12 + make your own |
+| Styles and templates | All ready-made | All + Custom | All + Custom |
 | Commercial use | No | Yes | Yes |
 | Living ASCII | No | Yes | Yes |
 | ASCII Worlds (3D mode) | No | No | Yes |
@@ -106,7 +103,7 @@ Changes the video content itself, such as "turn the man into a robot". Roughly $
 
 ## Build order (proposed)
 
-1. 12 styles, picture and video modes, export. Launch Free.
+1. All styles, picture and video modes, export. Launch Free.
 2. Living ASCII. Start selling Pro.
 3. ASCII Worlds: one-photo test, then pictures, then video.
 4. Smart edits. Start selling Studio.

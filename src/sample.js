@@ -1,14 +1,12 @@
-const MAX_CELLS = 120000;
+export const MAX_CELLS = 200000;
 
-// How many characters fit a picture. Very tall pictures get fewer columns.
-export function grid(width, height, cols, ratio) {
+// How many characters fit a picture. If there would be too many, both sides shrink.
+export function grid(width, height, cols, ratio, maxCells = MAX_CELLS) {
   const rowsFor = c => Math.max(1, Math.round((c * height) / width / ratio));
-  let rows = rowsFor(cols);
-  if (cols * rows > MAX_CELLS) {
-    cols = Math.max(1, Math.floor(Math.sqrt((MAX_CELLS * width * ratio) / height)));
-    rows = Math.min(rowsFor(cols), Math.floor(MAX_CELLS / cols));
-  }
-  return { cols, rows };
+  const rows = rowsFor(cols);
+  if (cols * rows <= maxCells) return { cols, rows };
+  cols = Math.min(cols, Math.max(1, Math.floor(Math.sqrt((maxCells * width * ratio) / height))));
+  return { cols, rows: Math.min(rowsFor(cols), Math.max(1, Math.floor(maxCells / cols))) };
 }
 
 // Shrinks (or enlarges) RGBA pixels to w x h by averaging the area under each sample.

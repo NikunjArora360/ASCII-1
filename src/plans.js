@@ -1,8 +1,8 @@
-// Plan rules for pictures, from docs/PLAN.md.
+// Plan rules for pictures, from docs/PLAN.md. custom: may export the custom style.
 export const PLANS = {
-  free: { pictures: 20, maxPixels: 1280 * 720 },
-  pro: { pictures: Infinity, maxPixels: 1920 * 1080 },
-  studio: { pictures: Infinity, maxPixels: 3840 * 2160 },
+  free: { pictures: 20, maxPixels: 1280 * 720, custom: false },
+  pro: { pictures: Infinity, maxPixels: 1920 * 1080, custom: true },
+  studio: { pictures: Infinity, maxPixels: 3840 * 2160, custom: true },
 };
 
 const KEY = 'ascii-pictures';

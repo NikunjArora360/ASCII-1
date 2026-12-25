@@ -1,56 +1,43 @@
-import { charsFor, DOT_SIZES } from './styles.js';
+import { getStyle, PATTERNS, SIZES } from './styles.js';
 import { buildShapeTable, shapeMatcher } from './shape.js';
 
-// Glyph masks: one alpha tile per character. Letters come from the font. Blocks, dots,
-// braille and squares are drawn here, so they look the same on every computer.
-export const FONT = 'ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace';
+// Glyph masks: one alpha tile per character. Letters come from the font; shapes are drawn here.
 const CACHE_SIZE = 60;
 const cache = new Map();
-const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
+const canvasOf = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
-function draw(count, w, h, alpha) {
+// Draws shapes from an inside/outside test, with smooth edges.
+function draw(count, w, h, inside) {
+  const N = 4;
   return Array.from({ length: count }, (_, i) => {
     const t = new Uint8Array(w * h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) t[y * w + x] = clamp01(alpha(i, x + 0.5, y + 0.5)) * 255;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let hit = 0;
+      for (let j = 0; j < N; j++) for (let k = 0; k < N; k++) if (inside(i, x + (k + 0.5) / N, y + (j + 0.5) / N)) hit++;
+      t[y * w + x] = (hit * 255) / (N * N);
+    }
     return t;
   });
 }
 
-const SHAPES = {
-  blocks(w, h) {
-    const u = Math.max(1, Math.round(w / 5));
-    return draw(5, w, h, (i, x, y) => {
-      const a = Math.floor(x / u) % 2, b = Math.floor(y / u) % 2;
-      return Number([false, a + b === 0, a === b, a + b !== 0, true][i]);
-    });
-  },
-  dots: (w, h) => draw(DOT_SIZES, w, h, (i, x, y) =>
-    i ? Math.sqrt(i / (DOT_SIZES - 1)) * w * 0.52 - Math.hypot(x - w / 2, y - h / 2) + 0.5 : 0),
-  braille(w, h) {
-    const bit = [[0, 3], [1, 4], [2, 5], [6, 7]], r = Math.max(0.75, w * 0.19);
-    return draw(256, w, h, (i, x, y) => {
-      const cx = x < w / 2 ? 0 : 1, cy = Math.floor((y / h) * 4);
-      if (!((i >> bit[cy][cx]) & 1)) return 0;
-      return r - Math.hypot(x - ((cx + 0.5) * w) / 2, y - ((cy + 0.5) * h) / 4) + 0.5;
-    });
-  },
-  emoji(w, h, n) {
-    const r = w * 0.18, inner = w / 2 - Math.max(0.5, w * 0.06) - r;
-    const [square] = draw(1, w, h, (_, x, y) =>
-      r - Math.hypot(Math.max(0, Math.abs(x - w / 2) - inner), Math.max(0, Math.abs(y - h / 2) - inner)) + 0.5);
-    return Array(n).fill(square); // colour alone tells squares apart
-  },
-};
-
-function fromFont(chars, w, h) {
-  const c = document.createElement('canvas');
-  c.width = w * chars.length; c.height = h;
-  const g = c.getContext('2d', { willReadFrequently: true });
-  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = `600 ${w / 0.6}px ${FONT}`;
+function fromFont(chars, w, h, { family, weight, size, fit }) {
+  const c = canvasOf(w * chars.length, h), g = c.getContext('2d', { willReadFrequently: true });
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.font = `${weight} ${fit ? h : w * size}px ${family}`;
+  // Centre capital letters in the cell.
+  const cap = g.measureText('H').actualBoundingBoxAscent, base = Math.round((h + cap) / 2);
+  const boxes = fit && chars.map(s => {
+    const m = g.measureText(s);
+    return { left: m.actualBoundingBoxLeft, right: m.actualBoundingBoxRight, up: m.actualBoundingBoxAscent, down: m.actualBoundingBoxDescent };
+  });
+  const k = fit && Math.min(...boxes.map(b => Math.min((w * 0.94) / Math.max(1, b.left + b.right), (h * 0.94) / Math.max(1, b.up + b.down))));
   chars.forEach((s, i) => {
     g.save(); g.beginPath(); g.rect(i * w, 0, w, h); g.clip();
-    g.fillText(s, (i + 0.5) * w, h * 0.53, w);
+    if (fit) {
+      const b = boxes[i];
+      g.translate((i + 0.5) * w, h / 2); g.scale(k, k);
+      g.fillText(s, (b.left - b.right) / 2, (b.up - b.down) / 2);
+    } else g.fillText(s, (i + 0.5) * w, base, w);
     g.restore();
   });
   const { data } = g.getImageData(0, 0, c.width, h);
@@ -61,18 +48,123 @@ function fromFont(chars, w, h) {
   });
 }
 
-export function tilesFor(style, chars, w, h) {
-  const key = `${style}|${w}|${h}|${style === 'word' ? chars.join('') : ''}`;
+// Printed shapes that grow from nothing (t = 0) to full (t = 1). x, y: distance from the centre, -0.5..0.5.
+const GROW = {
+  dots: (t, x, y) => Math.hypot(x, y) < Math.sqrt(t) * 0.46,
+  // Past half full, neighbouring shapes merge and leave holes, like real print.
+  halftone: (t, x, y) => (t < 0.6 ? Math.hypot(x, y) < Math.sqrt(t / Math.PI)
+    : Math.hypot(0.5 - Math.abs(x), 0.5 - Math.abs(y)) > Math.sqrt((1 - t) / Math.PI)),
+  squares: (t, x, y) => Math.max(Math.abs(x), Math.abs(y)) < Math.sqrt(t) * 0.48,
+  diamonds: (t, x, y) => Math.abs(x) + Math.abs(y) < (t < 0.5 ? Math.sqrt(t / 2) : 1 - Math.sqrt((1 - t) / 2)),
+  crosses: (t, x, y) => Math.min(Math.abs(x), Math.abs(y)) < (1 - Math.sqrt(1 - t)) / 2 && Math.max(Math.abs(x), Math.abs(y)) < 0.25 + t * 0.25,
+  rings: (t, x, y) => Math.hypot(x, y) < 0.47 && Math.hypot(x, y) > 0.47 * (1 - t),
+  lines: (t, x, y) => Math.abs(y) < t * 0.48,
+  waves: (t, x, y) => Math.abs(y - Math.sin(x * Math.PI * 2) * 0.16) < t * 0.34,
+};
+const grow = id => (w, h) => {
+  const f = GROW[id], unit = id === 'dots' ? w : h; // dots stay round in tall cells
+  return draw(SIZES, w, h, (i, x, y) => i > 0 && f(i / (SIZES - 1), x / w - 0.5, (y - h / 2) / unit));
+};
+
+const SHAPES = {
+  ...Object.fromEntries(Object.keys(GROW).map(id => [id, grow(id)])),
+  blocks(w, h) {
+    const u = Math.max(1, Math.round(w / 5));
+    return draw(5, w, h, (i, x, y) => {
+      const a = Math.floor(Math.floor(x) / u) % 2, b = Math.floor(Math.floor(y) / u) % 2;
+      return [false, a + b === 0, a === b, a + b !== 0, true][i];
+    });
+  },
+  patterns: (w, h) => PATTERNS.map(({ bits }) => {
+    const t = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      t[y * w + x] = bits[Math.floor((y * 8) / h) * 8 + Math.floor((x * 8) / w)] * 255;
+    }
+    return t;
+  }),
+  // A joined-up line, an ordinary 3, then a 4 and a 0 with their holes filled in.
+  heavy(w, h) {
+    const line = Math.max(1, Math.round(h * 0.07)), top = h - Math.max(1, Math.round(h * 0.05)) - line;
+    const [rule, , four, zero] = draw(4, w, h, (i, x, y) => {
+      const u = x / w, v = y / h;
+      if (i === 0) return y >= top && y < top + line;
+      if (i === 2) return (u > 0.66 && u < 0.84 && v > 0.08 && v < 0.9) || (u > 0.02 && u < 0.98 && v > 0.6 && v < 0.72)
+        || (u <= 0.66 && v <= 0.72 && v > 0.08 + (0.66 - u) * 0.9);
+      return ((u - 0.5) / 0.49) ** 2 + ((v - 0.5) / 0.46) ** 2 < 1;
+    });
+    const [three] = fromFont(['3'], w, h, { ...getStyle('poster').font, weight: 400, size: 1.5 });
+    return [rule, three, four, zero];
+  },
+};
+
+const MIXED = new Set(['word', 'custom']); // characters depend on what the user typed
+
+export function tilesFor(look, w, h) {
+  const { id, chars, font } = look;
+  const key = `${id}|${w}|${h}|${MIXED.has(id) ? font.family + chars.join('') : ''}`;
   let tiles = cache.get(key);
   if (!tiles) {
-    tiles = SHAPES[style] ? SHAPES[style](w, h, chars.length) : fromFont(chars, w, h);
+    tiles = SHAPES[id] ? SHAPES[id](w, h) : fromFont(chars, w, h, font);
     if (cache.size >= CACHE_SIZE) cache.delete(cache.keys().next().value);
     cache.set(key, tiles);
   }
   return tiles;
 }
 
-let matcher = null;
-export function getShapeMatcher() {
-  return (matcher ||= shapeMatcher(buildShapeTable(fromFont(charsFor('shape'), 24, 48), 24, 48)));
+// ---- emoji ----
+const EMOJI_FONT = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+
+export function drawEmoji(g, char, x, y, size, colour = '#888') {
+  g.fillStyle = colour; // only used by ordinary letters mixed in with emoji
+  g.font = `${size * 0.92}px ${EMOJI_FONT}`;
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  // Emoji fonts disagree about size and position, so centre what is really drawn.
+  const m = g.measureText(char), up = m.actualBoundingBoxAscent, down = m.actualBoundingBoxDescent;
+  const wide = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, k = Math.min(1, size / Math.max(1, wide, up + down));
+  g.save();
+  g.translate(x + size / 2, y + size / 2); g.scale(k, k);
+  g.fillText(char, (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, (up - down) / 2);
+  g.restore();
 }
+
+const measured = new Map();
+function emojiColour(char) {
+  let c = measured.get(char);
+  if (!c) {
+    const size = 32, g = canvasOf(size, size).getContext('2d', { willReadFrequently: true });
+    drawEmoji(g, char, 0, 0, size);
+    const { data } = g.getImageData(0, 0, size, size);
+    let r = 0, gr = 0, b = 0, a = 1;
+    for (let i = 0; i < data.length; i += 4) {
+      const q = data[i + 3];
+      r += data[i] * q; gr += data[i + 1] * q; b += data[i + 2] * q; a += q;
+    }
+    measured.set(char, (c = [r / a, gr / a, b / a]));
+  }
+  return c;
+}
+
+// ---- measurements for convert.js ----
+const MEASURE = 24;
+let matcher = null;
+const coverCache = new Map();
+
+export const fonts = {
+  matchShape(zones) {
+    if (!matcher) {
+      const { set, font, ratio } = getStyle('shape'), h = Math.round(MEASURE * ratio);
+      matcher = shapeMatcher(buildShapeTable(fromFont([...set], MEASURE, h, font), MEASURE, h));
+    }
+    return matcher(zones);
+  },
+  covers({ chars, font, ratio }) {
+    const key = `${font.family}|${ratio}|${chars.join('')}`;
+    if (!coverCache.has(key)) {
+      if (coverCache.size > 100) coverCache.clear();
+      const h = Math.round(MEASURE * ratio);
+      coverCache.set(key, fromFont(chars, MEASURE, h, font).map(t => t.reduce((a, b) => a + b, 0) / (t.length * 255)));
+    }
+    return coverCache.get(key);
+  },
+  emojiColours: chars => chars.map(emojiColour),
+};

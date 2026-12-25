@@ -1,5 +1,7 @@
 # Plan and vision
 
+See [DETAILS.md](DETAILS.md) for the full reasoning, estimates and future ideas.
+
 Items marked **(proposed)** were suggested during planning and not explicitly confirmed.
 Items marked **(estimate)** are guesses that have not been checked.
 
@@ -121,5 +123,5 @@ camera work from ASCII Worlds. Generation costs money per use, so it needs a sub
 ## Open questions
 
 - Product name
-- Which GitHub repo and hosting to use
+- Which hosting to use
 - Whether free users need an account
